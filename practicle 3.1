@@ -1,0 +1,191 @@
+/* ============================================================
+   PART A : USER LOGIN (HTML + SERVLET)
+   ============================================================ */
+
+/* ---------------------- login.html ------------------------- */
+
+<!DOCTYPE html>
+<html>
+<body>
+<h2>User Login</h2>
+<form action="LoginServlet" method="post">
+    Username: <input type="text" name="username"><br><br>
+    Password: <input type="password" name="password"><br><br>
+    <input type="submit" value="Login">
+</form>
+</body>
+</html>
+
+
+/* ---------------------- LoginServlet.java ------------------ */
+
+import java.io.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+    protected void doPost(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+
+        String user = req.getParameter("username");
+        String pass = req.getParameter("password");
+
+        if (user.equals("admin") && pass.equals("12345")) {
+            out.println("<h2>Welcome " + user + "!</h2>");
+        } else {
+            out.println("<h3 style='color:red;'>Invalid Username or Password!</h3>");
+        }
+    }
+}
+
+
+
+/* ============================================================
+   PART B : EMPLOYEE DATA DISPLAY + SEARCH USING JDBC
+   ============================================================ */
+
+/* ---------------------- EmployeeServlet.java ---------------- */
+
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class EmployeeServlet extends HttpServlet {
+
+    protected void doGet(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+
+        String empId = req.getParameter("empId");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/testdb", "root", "root");
+
+            if (empId == null || empId.equals("")) {
+                Statement st = con.createStatement();
+                ResultSet rs = st.executeQuery("SELECT * FROM Employee");
+
+                out.println("<h2>Employee Records</h2>");
+                out.println("<table border='1'>");
+                out.println("<tr><th>EmpID</th><th>Name</th><th>Salary</th></tr>");
+
+                while (rs.next()) {
+                    out.println("<tr><td>" + rs.getInt(1) + "</td><td>"
+                            + rs.getString(2) + "</td><td>"
+                            + rs.getDouble(3) + "</td></tr>");
+                }
+                out.println("</table>");
+
+            } else {
+                PreparedStatement pst = con.prepareStatement(
+                        "SELECT * FROM Employee WHERE EmpID = ?");
+                pst.setInt(1, Integer.parseInt(empId));
+                ResultSet rs = pst.executeQuery();
+
+                out.println("<h2>Search Result</h2>");
+
+                if (rs.next()) {
+                    out.println("EmpID: " + rs.getInt(1) + "<br>");
+                    out.println("Name: " + rs.getString(2) + "<br>");
+                    out.println("Salary: " + rs.getDouble(3) + "<br>");
+                } else {
+                    out.println("<h3>No Employee Found!</h3>");
+                }
+            }
+
+            out.println("<hr>");
+            out.println("<h3>Search Employee</h3>");
+            out.println("<form action='EmployeeServlet'>");
+            out.println("Enter Employee ID: <input type='text' name='empId'> ");
+            out.println("<input type='submit' value='Search'>");
+            out.println("</form>");
+
+        } catch (Exception e) {
+            out.println(e);
+        }
+    }
+}
+
+
+
+/* ============================================================
+   PART C : STUDENT ATTENDANCE PORTAL (JSP + SERVLET + JDBC)
+   ============================================================ */
+
+/* ---------------------- attendance.jsp --------------------- */
+
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Student Attendance Portal</h2>
+
+<form action="AttendanceServlet" method="post">
+    Student ID: <input type="text" name="sid"><br><br>
+    Date: <input type="date" name="date"><br><br>
+
+    Status:
+    <select name="status">
+        <option value="Present">Present</option>
+        <option value="Absent">Absent</option>
+    </select><br><br>
+
+    <input type="submit" value="Submit Attendance">
+</form>
+
+</body>
+</html>
+
+
+/* ---------------------- AttendanceServlet.java -------------- */
+
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class AttendanceServlet extends HttpServlet {
+
+    protected void doPost(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+
+        String sid = req.getParameter("sid");
+        String date = req.getParameter("date");
+        String status = req.getParameter("status");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(
+                    "jdbc:mysql://localhost:3306/testdb", "root", "root");
+
+            PreparedStatement pst = con.prepareStatement(
+                    "INSERT INTO Attendance(StudentID, Date, Status) VALUES (?, ?, ?)");
+
+            pst.setString(1, sid);
+            pst.setString(2, date);
+            pst.setString(3, status);
+
+            int i = pst.executeUpdate();
+
+            if (i > 0)
+                out.println("<h2>Attendance Saved Successfully!</h2>");
+            else
+                out.println("<h3>Error Saving Attendance!</h3>");
+
+        } catch (Exception e) {
+            out.println(e);
+        }
+    }
+}
+
+/* ============================ END ============================ */
